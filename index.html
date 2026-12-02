@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Les Boules de Noël – Opération Sapin en Péril : jeu 3D coopératif à deux sur le même clavier." />
+    <title>Les Boules de Noël – Opération Sapin en Péril</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='38' r='22' fill='%23d81b2a'/%3E%3Crect x='26' y='8' width='12' height='10' rx='2' fill='%23f2c14e'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="game-root">
+      <canvas id="game-canvas"></canvas>
+      <div id="darkness"></div>
+      <div id="world-layer"></div>
+
+      <!-- HUD -->
+      <div id="hud" class="hidden">
+        <div class="pcard p1" id="pcard-1">
+          <div class="avatar gege"><span class="hat"></span><span class="face"></span><span class="nose"></span></div>
+          <div class="pinfo">
+            <div class="pname">GÉGÉ <small>J1 · ZQSD</small></div>
+            <div class="pability">Costaud · soulève & pousse le lourd</div>
+            <div class="pstat"><span class="pscore">0</span> pts · <span class="pcarry">mains vides</span></div>
+          </div>
+        </div>
+        <div class="pcard p2" id="pcard-2">
+          <div class="avatar dede"><span class="hat"></span><span class="face"></span><span class="nose"></span></div>
+          <div class="pinfo">
+            <div class="pname">DÉDÉ <small>J2 · Flèches</small></div>
+            <div class="pability">Agile · saute très haut</div>
+            <div class="pstat"><span class="pscore">0</span> pts · <span class="pcarry">mains vides</span></div>
+          </div>
+        </div>
+        <div id="leftcol">
+        <div id="objective">
+          <div class="obj-kicker">Objectif</div>
+          <div class="obj-title"></div>
+          <div class="obj-desc"></div>
+          <div class="obj-bar"><div class="obj-fill"></div></div>
+          <div class="obj-count"></div>
+        </div>
+        <div id="hotte" class="hidden"></div>
+        <div id="sidequests" class="hidden"><div class="sq-title">Missions secondaires</div><div class="sq-list"></div></div>
+        </div>
+        <div id="progress-track"></div>
+        <div id="score-box"><span id="hud-score">0</span> pts · <span id="hud-time">0:00</span></div>
+        <div id="warning" class="hidden"></div>
+        <div id="boss" class="hidden"><div class="boss-name"></div><div class="boss-row"><span class="boss-lbl">Chocolémie</span><span class="boss-mugs"></span><span class="boss-lbl">Tournis</span><span class="boss-dizzy"></span></div><div class="boss-status"></div></div>
+        <div id="split-divider"></div>
+        <div id="banner" class="hidden"><div class="b-title"></div><div class="b-sub"></div></div>
+        <div id="pause-hint">Échap / P : pause</div>
+      </div>
+
+      <!-- Dialogue -->
+      <div id="dialogue" class="hidden">
+        <div class="d-portrait"><span></span></div>
+        <div class="d-body">
+          <div class="d-name"></div>
+          <div class="d-text"></div>
+          <div class="d-hint">E / Ctrl droit / Espace / Entrée : suivant · Échap : passer</div>
+        </div>
+      </div>
+
+      <div id="toast"></div>
+      <div id="fade"><div class="fade-text"></div></div>
+      <div id="zonecard"><div class="zc-kicker"></div><div class="zc-title"></div><div class="zc-sub"></div></div>
+      <div id="fps" class="hidden"></div>
+      <div id="net-badge" class="hidden"></div>
+
+      <!-- Écrans -->
+      <div id="screen-loading" class="screen">
+        <div class="loading-box">
+          <div class="mini-logo">LES BOULES DE NOËL</div>
+          <div class="load-bar"><div class="load-fill"></div></div>
+          <div class="load-text">Chargement des boules…</div>
+          <div class="load-tip"></div>
+        </div>
+      </div>
+
+      <div id="screen-title" class="screen hidden">
+        <div class="hanging-balls"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="logo">
+          <div class="logo-top">LES</div>
+          <div class="logo-main">BOULES <span>DE</span> NOËL</div>
+          <div class="logo-sub">Opération Sapin en Péril</div>
+        </div>
+        <div class="menu">
+          <button data-action="new" class="btn primary">Nouvelle partie</button>
+          <button data-action="continue" class="btn" id="btn-continue">Continuer</button>
+          <button data-action="online" class="btn">Jouer en ligne</button>
+          <button data-action="controls" class="btn">Commandes</button>
+          <button data-action="options" class="btn">Options</button>
+        </div>
+        <div class="title-foot">Jeu coopératif · 2 joueurs sur le même clavier ou en ligne (manettes acceptées)</div>
+      </div>
+
+      <div id="screen-online" class="screen overlay hidden">
+        <div class="panel online-panel">
+          <h2>Jouer en ligne</h2>
+          <p class="online-help">Chacun chez soi, sur son ordinateur. L'<b>hôte</b> joue Gégé, l'<b>invité</b> joue Dédé (au clavier : ZQSD ou les flèches, la souris pour la caméra).</p>
+          <label class="opt online-srv">Serveur <input id="online-server" type="text" placeholder="ce site" autocomplete="off" spellcheck="false" /></label>
+          <div class="online-row">
+            <button class="btn primary" data-action="host" id="btn-host">Créer une partie (Gégé)</button>
+          </div>
+          <div class="online-row">
+            <input id="online-code" type="text" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" />
+            <button class="btn" data-action="join" id="btn-join">Rejoindre (Dédé)</button>
+          </div>
+          <div class="online-status"></div>
+          <div class="online-row">
+            <button class="btn primary hidden" data-action="start" id="btn-online-new">Lancer une nouvelle partie</button>
+            <button class="btn hidden" data-action="resume-save" id="btn-online-continue">Reprendre la sauvegarde</button>
+          </div>
+          <button class="btn small hidden" data-action="stop" id="btn-online-stop">Fermer la partie en ligne</button>
+          <button class="btn back">Retour</button>
+        </div>
+      </div>
+
+      <div id="screen-controls" class="screen overlay hidden">
+        <div class="panel wide">
+          <h2>Commandes</h2>
+          <div class="controls-grid">
+            <div class="ctrl-col p1">
+              <h3><span class="dot"></span> Joueur 1 — Gégé</h3>
+              <ul>
+                <li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> se déplacer</li>
+                <li><kbd>Maj gauche</kbd> courir</li>
+                <li><kbd>Espace</kbd> sauter</li>
+                <li><kbd>E</kbd> interagir · ramasser · lancer</li>
+                <li><kbd>A</kbd> / <kbd>R</kbd> ou la <b>souris</b> : tourner la caméra</li>
+              </ul>
+              <p class="ability">Costaud : soulève les caisses, pousse les objets lourds, pèse lourd sur les plaques.</p>
+            </div>
+            <div class="ctrl-col p2">
+              <h3><span class="dot"></span> Joueur 2 — Dédé</h3>
+              <ul>
+                <li><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> se déplacer</li>
+                <li><kbd>Maj droit</kbd> courir</li>
+                <li><kbd>Entrée</kbd> sauter</li>
+                <li><kbd>Ctrl droit</kbd> interagir <small>(ou <kbd>0</kbd> pavé num. / <kbd>!</kbd>)</small></li>
+                <li><kbd>Suppr</kbd> / <kbd>Fin</kbd> tourner la caméra (option)</li>
+              </ul>
+              <p class="ability">Agile : saute deux fois plus haut et atteint les toits, balcons et tonneaux.</p>
+            </div>
+          </div>
+          <div class="tips">
+            <p><b>Coopération :</b> Dédé peut grimper sur la tête de Gégé pour la courte échelle. Lancez-vous les boules : un lutin aux mains vides les attrape au vol. Une boule lancée dans le sapin s'y accroche toute seule.</p>
+            <p><b>Objets spéciaux :</b> <span class="obj o-x"></span> pétard : explose au contact (ou dans vos mains après 20 s) · <span class="obj o-s"></span> confiture : se colle partout, même sur les lutins · <span class="obj o-l"></span> boule à facettes : éclaire les endroits sombres · <span class="obj o-p"></span> pétanque : maintenez l'action pour doser, relâchez pour lancer.</p>
+            <p><b>Souris :</b> cliquez dans le jeu pour capturer la souris, puis bougez-la pour tourner la caméra (haut/bas pour l'inclinaison). Sans capture, maintenez un bouton enfoncé et glissez. <kbd>Échap</kbd> libère la souris.</p>
+            <p><b>En ligne :</b> « Jouer en ligne » sur l'écran titre. L'hôte crée la partie et donne le code à 4 lettres, l'invité le tape. Chacun joue avec son clavier (ZQSD ou flèches) et sa souris.</p>
+            <p><b>Écran scindé :</b> dans Options (ou le menu pause), chaque lutin peut avoir sa propre vue : Gégé à gauche, Dédé à droite. Pratique pour se séparer dans l'usine ou sur la montagne.</p>
+            <p><b>Manettes :</b> stick gauche, A = sauter, X/B = interagir, gâchettes = courir, Start = pause.</p>
+          </div>
+          <button class="btn back">Retour</button>
+        </div>
+      </div>
+
+      <div id="screen-options" class="screen overlay hidden">
+        <div class="panel">
+          <h2>Options</h2>
+          <label class="opt">Musique <input type="range" id="opt-music" min="0" max="1" step="0.05" /></label>
+          <label class="opt">Effets sonores <input type="range" id="opt-sfx" min="0" max="1" step="0.05" /></label>
+          <label class="opt">Qualité graphique
+            <select id="opt-quality"><option value="high">Haute (lueurs, ombres fines)</option><option value="low">Basse (PC modeste)</option></select>
+          </label>
+          <label class="opt">Affichage
+            <select id="opt-split"><option value="off">Caméra partagée</option><option value="on">Écran scindé (une vue par lutin)</option></select>
+          </label>
+          <label class="opt">Caméra automatique <input type="checkbox" id="opt-autocam" /></label>
+          <label class="opt">Afficher les images par seconde <input type="checkbox" id="opt-fps" /></label>
+          <label class="opt">Sensibilité de la souris <input type="range" id="opt-mouse" min="0.3" max="2.5" step="0.1" /></label>
+          <label class="opt">Inverser l'axe vertical <input type="checkbox" id="opt-invert" /></label>
+          <label class="opt">Capturer la souris (clic dans le jeu) <input type="checkbox" id="opt-lock" /></label>
+          <label class="opt">Manette n°1 contrôle
+            <select id="opt-pad"><option value="1">Gégé (J1)</option><option value="2">Dédé (J2)</option></select>
+          </label>
+          <button class="btn small" id="opt-clear">Effacer la sauvegarde</button>
+          <button class="btn back">Retour</button>
+        </div>
+      </div>
+
+      <div id="screen-pause" class="screen overlay hidden">
+        <div class="panel">
+          <h2>Pause</h2>
+          <p class="pause-quip"></p>
+          <div class="pause-carnet"></div>
+          <button class="btn primary" data-action="resume">Reprendre</button>
+          <button class="btn" data-action="restart">Recommencer</button>
+          <button class="btn" data-action="split" id="btn-split">Écran scindé : non</button>
+          <button class="btn" data-action="unstuck">Débloquer les lutins</button>
+          <button class="btn" data-action="controls">Commandes</button>
+          <button class="btn" data-action="options">Options</button>
+          <button class="btn" data-action="menu">Menu principal</button>
+        </div>
+      </div>
+
+      <div id="screen-victory" class="screen overlay hidden">
+        <div class="panel wide victory">
+          <div class="v-kicker">Saint-Grelottin est sauvé</div>
+          <h2>NOËL EST SAUVÉ !</h2>
+          <div class="v-stats"></div>
+          <div class="v-awards"></div>
+          <p class="v-next">Le village, l'usine, la montagne et le Yéti : l'aventure complète est bouclée. Le Yéti, lui, a signé un CDI de déneigeur.</p>
+          <button class="btn primary" data-action="restart">Rejouer</button>
+          <button class="btn" data-action="credits">Générique</button>
+          <button class="btn" data-action="menu">Menu principal</button>
+        </div>
+      </div>
+
+      <div id="screen-credits" class="screen overlay hidden">
+        <div class="credits-wrap"><div class="credits-roll"></div></div>
+        <button class="btn credits-back" data-action="back">Retour</button>
+      </div>
+
+      <div id="screen-error" class="screen overlay hidden">
+        <div class="panel">
+          <h2>Oups, les boules ont roulé sous le meuble</h2>
+          <p class="err-msg"></p>
+          <p class="err-help">Essayez avec un navigateur récent (Chrome, Edge, Firefox) et l'accélération matérielle activée.</p>
+          <button class="btn" onclick="location.reload()">Recharger</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

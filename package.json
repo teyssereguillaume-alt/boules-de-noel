@@ -1,0 +1,26 @@
+{
+  "name": "boules-de-noel",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Les Boules de Noël – Opération Sapin en Péril : jeu 3D coopératif local à deux joueurs (Three.js)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview",
+    "start": "node server/server.js",
+    "online": "vite build && node server/server.js"
+  },
+  "dependencies": {
+    "three": "^0.170.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "vite-plugin-singlefile": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

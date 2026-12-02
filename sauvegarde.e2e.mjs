@@ -1,0 +1,33 @@
+// Test de la sauvegarde / reprise (voir README § 6 pour lancer les tests).
+import { chromium } from 'playwright';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:4173/';
+const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log('pageerror: ' + e.message));
+await page.addInitScript(() => { if (!localStorage.getItem('bdn_settings_v1')) localStorage.setItem('bdn_settings_v1', JSON.stringify({ quality: 'low' })); });
+const G = (fn, a) => page.evaluate(fn, a);
+const ready = () => page.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 120000 });
+await page.goto(BASE_URL); await ready();
+console.log('continue disabled at first?', await G(() => document.querySelector('#btn-continue').disabled));
+await page.click('[data-action="new"]'); await page.waitForTimeout(800); await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+await G(() => { const g = window.__game; const reds = g.ornaments.filter((o) => o.type === 'red').slice(0, 3); const gold = g.ornaments.find((o) => o.type === 'gold'); for (const o of [...reds, gold]) g.interactions.hang(o, g.players[0], false); });
+await page.waitForTimeout(500);
+const before = await G(() => ({ red: window.__game.missions.redHung, gold: window.__game.missions.goldHung, score: window.__game.missions.totalScore }));
+await page.reload(); await ready();
+console.log('continue enabled after save?', await G(() => !document.querySelector('#btn-continue').disabled));
+await page.click('[data-action="continue"]'); await page.waitForTimeout(1500);
+const after = await G(() => ({ red: window.__game.missions.redHung, gold: window.__game.missions.goldHung, score: window.__game.missions.totalScore, hungOnTree: window.__game.ornaments.filter((o) => o.state === 'hung').length, phase: window.__game.missions.phase, state: window.__game.state }));
+console.log('before', JSON.stringify(before), 'after', JSON.stringify(after));
+console.log(before.red === after.red && before.gold === after.gold && after.hungOnTree === 4 && after.phase === 'collect' ? 'PASS save/continue (collect)' : 'FAIL save/continue');
+// grange
+await G(() => { const g = window.__game; const reds = g.ornaments.filter((o) => o.type === 'red' && o.state === 'free'); for (const o of reds.slice(0, 5)) g.interactions.hang(o, g.players[1], true); });
+await page.waitForTimeout(2500); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+await G(() => { const g = window.__game; g.world.lever.pull(); g.players[0].pos.set(-4.5, 0.1, -26.8); g.players[0].prevPos.copy(g.players[0].pos); });
+await page.waitForTimeout(2500);
+console.log('phase now', await G(() => window.__game.missions.phase));
+await page.reload(); await ready();
+await page.click('[data-action="continue"]'); await page.waitForTimeout(1500);
+const a2 = await G(() => ({ phase: window.__game.missions.phase, gate: window.__game.world.gate.open, red: window.__game.missions.redHung }));
+console.log(JSON.stringify(a2), a2.phase === 'giant' && a2.gate && a2.red === 8 ? 'PASS save/continue (grange ouverte)' : 'FAIL');
+await browser.close();
