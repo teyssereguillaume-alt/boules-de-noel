@@ -1,26 +1,52 @@
 {
-  "name": "boules-de-noel",
+  "name": "duel-zone",
+  "version": "1.0.0",
   "private": true,
-  "version": "0.1.0",
-  "description": "Les Boules de Noël – Opération Sapin en Péril : jeu 3D coopératif local à deux joueurs (Three.js)",
+  "description": "DUEL ZONE - FPS multijoueur 1v1 cartoon dans le navigateur",
   "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "build:single": "vite build --mode single",
-    "preview": "vite preview",
-    "start": "node server/server.js",
-    "online": "vite build && node server/server.js"
+    "dev": "concurrently -k -n serveur,client -c yellow,cyan \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "tsx watch --clear-screen=false --tsconfig server/tsconfig.json server/src/index.ts",
+    "dev:client": "vite --config client/vite.config.ts",
+    "typecheck": "tsc -p client/tsconfig.json --noEmit && tsc -p server/tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "build": "npm run typecheck && npm run build:client && npm run build:server",
+    "build:client": "vite build --config client/vite.config.ts",
+    "build:server": "node scripts/build-server.mjs",
+    "start": "node server/dist/index.js",
+    "test": "vitest run",
+    "test:e2e": "node scripts/e2e-browser.mjs",
+    "test:latence": "tsx --tsconfig tests/tsconfig.json scripts/e2e-latency.ts",
+    "test:modes": "tsx --tsconfig tests/tsconfig.json scripts/e2e-modes.ts",
+    "test:hunt": "tsx --tsconfig tests/tsconfig.json scripts/e2e-hunt.ts",
+    "test:cache": "tsx --tsconfig tests/tsconfig.json scripts/e2e-hideseek.ts",
+    "zip": "node scripts/make-zip.mjs"
   },
   "dependencies": {
-    "three": "^0.170.0",
-    "ws": "^8.23.1"
+    "@dimforge/rapier3d-compat": "0.19.3",
+    "compression": "1.8.2",
+    "express": "5.2.1",
+    "socket.io": "4.8.3"
   },
   "devDependencies": {
-    "vite": "^6.0.0",
-    "vite-plugin-singlefile": "^2.1.0"
+    "@fontsource/fredoka": "5.2.8",
+    "@fontsource/luckiest-guy": "5.2.8",
+    "@types/compression": "1.8.1",
+    "@types/express": "5.0.3",
+    "@types/node": "22.18.0",
+    "@types/three": "0.181.0",
+    "concurrently": "9.2.5",
+    "esbuild": "0.28.2",
+    "socket.io-client": "4.8.3",
+    "three": "0.181.0",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
   },
-  "engines": {
-    "node": ">=18"
+  "overrides": {
+    "ws": "^8.22.3"
   }
 }
